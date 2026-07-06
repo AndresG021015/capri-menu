@@ -3,7 +3,9 @@
 Aplicación web para evaluar semanal y mensualmente a un Encargado de Carnicería/Gerente,
 calcular el porcentaje de cumplimiento y estimar el bono mensual (máximo $4,000 MXN).
 
-No requiere backend: toda la información se guarda en el `localStorage` del navegador.
+Las evaluaciones se guardan en **Firebase Firestore**, así que se sincronizan en
+tiempo real entre cualquier dispositivo o navegador que abra la app (celular,
+computadora, varias sucursales, etc.) — no dependen de `localStorage`.
 
 ## Requisitos
 
@@ -19,6 +21,34 @@ npm run dev
 
 Abre la URL que muestra la terminal (por defecto `http://localhost:5173`).
 
+## Base de datos (Firebase Firestore)
+
+La configuración del proyecto de Firebase está en `src/firebase.js`. Ya apunta al
+proyecto de Firestore en uso, así que no necesitas configurar nada para correr la
+app localmente o desplegarla — solo asegúrate de que la base de datos exista y
+tenga estas reglas publicadas (Firebase Console → Firestore Database → Reglas):
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /evaluaciones/{evalId} {
+      allow read, write: if true;
+    }
+  }
+}
+```
+
+Estas reglas dejan la colección `evaluaciones` abierta a cualquiera con el link de
+la app (no hay sistema de usuarios/login). Es un trade-off razonable para una
+herramienta interna de una sola empresa; si más adelante se necesita restringir el
+acceso, se puede agregar Firebase Authentication y condicionar las reglas a un
+usuario autenticado.
+
+Si quieres usar tu propio proyecto de Firebase en vez del actual, reemplaza el
+objeto `firebaseConfig` en `src/firebase.js` con el de tu proyecto (Firebase
+Console → ⚙️ Configuración del proyecto → Tus apps).
+
 Otros comandos disponibles:
 
 ```bash
@@ -29,8 +59,8 @@ npm run lint      # revisa el código con oxlint
 
 ## Datos de ejemplo
 
-La primera vez que se abre la app (con el `localStorage` vacío), se precargan
-automáticamente evaluaciones de ejemplo de la sucursal "Capri Centro" con:
+La primera vez que se abre la app (con la colección de Firestore vacía), se
+precargan automáticamente evaluaciones de ejemplo de la sucursal "Capri Centro" con:
 
 - 4 semanas completas de junio de 2026, con desempeño alto, medio y bajo para
   poder ver los tres colores de cumplimiento en el dashboard.
@@ -43,14 +73,17 @@ Puedes borrar estos datos en cualquier momento con el botón **"Limpiar datos de
 
 ```
 src/
+  firebase.js           Inicialización de Firebase/Firestore
+  hooks/
+    useEvaluaciones.js  Suscripción en tiempo real a la colección de Firestore
   data/
-    criterios.js       Áreas y criterios de evaluación (100 puntos en total)
-    datosEjemplo.js     Evaluaciones de ejemplo precargadas
+    criterios.js         Áreas y criterios de evaluación (100 puntos en total)
+    datosEjemplo.js       Evaluaciones de ejemplo precargadas
   utils/
-    calculos.js         Fórmulas de puntos, porcentaje y bono
-    storage.js           Lectura/escritura de evaluaciones en localStorage
-    fechas.js             Formateo de semana ISO y mes
-    exportarExcel.js    Generación del archivo .xlsx con 4 hojas
+    calculos.js           Fórmulas de puntos, porcentaje y bono
+    storage.js             Lectura/escritura de evaluaciones en Firestore
+    fechas.js               Formateo de semana ISO y mes
+    exportarExcel.js      Generación del archivo .xlsx con 4 hojas
   components/
     FormularioSemanal.jsx  Formulario de evaluación semanal
     DashboardMensual.jsx   Resumen mensual, tabla de semanas y desglose por área
@@ -58,7 +91,7 @@ src/
     CriterioRow.jsx        Fila de un criterio (Sí/No/N-A + observación)
     SelectorRespuesta.jsx  Botones de respuesta Sí/No/N-A
     Tarjeta.jsx            Tarjeta de estadística del dashboard
-  App.jsx               Navegación entre formulario y dashboard
+  App.jsx                 Navegación entre formulario y dashboard
 ```
 
 ## Reglas de cálculo
@@ -79,6 +112,8 @@ src/
 - El botón "Guardar como borrador" siempre guarda sin exigir que todos los criterios
   estén respondidos.
 - "Limpiar datos de prueba" pide confirmación antes de borrar todas las evaluaciones.
+- El botón "Guardar evaluación" se deshabilita mientras se escribe en Firestore; si
+  falla la conexión, se muestra el error en pantalla sin perder lo capturado.
 
 ## Exportar a Excel
 

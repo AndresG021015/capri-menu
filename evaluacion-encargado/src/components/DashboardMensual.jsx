@@ -10,14 +10,14 @@ import { formatearMes, formatearSemana, mesActual } from "../utils/fechas";
 import { exportarEvaluacionesExcel } from "../utils/exportarExcel";
 import Tarjeta from "./Tarjeta";
 
-export default function DashboardMensual({ onEditarSemana, actualizarClave }) {
+export default function DashboardMensual({ evaluaciones: todasLasEvaluaciones, onEditarSemana }) {
   const mesesDisponibles = useMemo(() => {
-    const meses = obtenerMesesDisponibles();
+    const meses = obtenerMesesDisponibles(todasLasEvaluaciones);
     return meses.length > 0 ? meses : [mesActual()];
-  }, [actualizarClave]);
+  }, [todasLasEvaluaciones]);
 
-  const sucursales = useMemo(() => obtenerSucursales(), [actualizarClave]);
-  const encargados = useMemo(() => obtenerEncargados(), [actualizarClave]);
+  const sucursales = useMemo(() => obtenerSucursales(todasLasEvaluaciones), [todasLasEvaluaciones]);
+  const encargados = useMemo(() => obtenerEncargados(todasLasEvaluaciones), [todasLasEvaluaciones]);
 
   const [mes, setMes] = useState(mesesDisponibles[mesesDisponibles.length - 1]);
   const [sucursal, setSucursal] = useState("");
@@ -26,8 +26,8 @@ export default function DashboardMensual({ onEditarSemana, actualizarClave }) {
   const mesSeleccionado = mesesDisponibles.includes(mes) ? mes : mesesDisponibles[mesesDisponibles.length - 1];
 
   const evaluaciones = useMemo(
-    () => obtenerEvaluacionesDelMes(mesSeleccionado, { sucursal, encargado }),
-    [mesSeleccionado, sucursal, encargado, actualizarClave]
+    () => obtenerEvaluacionesDelMes(todasLasEvaluaciones, mesSeleccionado, { sucursal, encargado }),
+    [todasLasEvaluaciones, mesSeleccionado, sucursal, encargado]
   );
 
   const resumen = useMemo(() => calcularResumenMensual(evaluaciones), [evaluaciones]);

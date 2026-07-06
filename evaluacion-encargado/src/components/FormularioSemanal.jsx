@@ -11,6 +11,7 @@ import { mesActual, semanaActual } from "../utils/fechas";
 import AreaCard from "./AreaCard";
 import Tarjeta from "./Tarjeta";
 
+
 function evaluacionVacia() {
   return {
     id: null,
@@ -25,13 +26,14 @@ function evaluacionVacia() {
   };
 }
 
-export default function FormularioSemanal({ evaluacionInicial, onGuardado }) {
+export default function FormularioSemanal({ evaluacionInicial, evaluaciones }) {
   const [datos, setDatos] = useState(() => evaluacionInicial ?? evaluacionVacia());
   const [errores, setErrores] = useState([]);
   const [mensaje, setMensaje] = useState(null);
+  const [guardando, setGuardando] = useState(false);
 
-  const sucursalesSugeridas = useMemo(() => obtenerSucursales(), []);
-  const encargadosSugeridos = useMemo(() => obtenerEncargados(), []);
+  const sucursalesSugeridas = useMemo(() => obtenerSucursales(evaluaciones), [evaluaciones]);
+  const encargadosSugeridos = useMemo(() => obtenerEncargados(evaluaciones), [evaluaciones]);
 
   const resultado = useMemo(() => calcularResultado(datos.respuestas), [datos.respuestas]);
   const nivel = nivelCumplimiento(resultado.porcentaje);
@@ -53,7 +55,7 @@ export default function FormularioSemanal({ evaluacionInicial, onGuardado }) {
     return faltantes;
   }
 
-  function guardar(forzarBorrador) {
+  async function guardar(forzarBorrador) {
     const faltantes = validarCamposGenerales();
     if (faltantes.length > 0) {
       setMensaje(null);
@@ -75,11 +77,19 @@ export default function FormularioSemanal({ evaluacionInicial, onGuardado }) {
 
     const id = datos.id ?? generarId();
     const evaluacionFinal = { ...datos, id, estado };
-    guardarEvaluacion(evaluacionFinal);
-    setDatos(evaluacionFinal);
+
+    setGuardando(true);
     setErrores([]);
-    setMensaje(estado === "completa" ? "Evaluación guardada correctamente." : "Evaluación guardada como borrador.");
-    onGuardado?.(evaluacionFinal);
+    setMensaje(null);
+    try {
+      await guardarEvaluacion(evaluacionFinal);
+      setDatos(evaluacionFinal);
+      setMensaje(estado === "completa" ? "Evaluación guardada correctamente." : "Evaluación guardada como borrador.");
+    } catch (err) {
+      setErrores([`No se pudo guardar en la nube: ${err.message}`]);
+    } finally {
+      setGuardando(false);
+    }
   }
 
   function nuevaEvaluacion() {
@@ -197,14 +207,14 @@ export default function FormularioSemanal({ evaluacionInicial, onGuardado }) {
 
       <div className="fixed inset-x-0 bottom-0 border-t border-gray-200 bg-white/95 p-3 backdrop-blur">
         <div className="mx-auto flex max-w-4xl flex-wrap justify-end gap-2">
-          <button type="button" onClick={nuevaEvaluacion} className="btn-secundario">
+          <button type="button" onClick={nuevaEvaluacion} disabled={guardando} className="btn-secundario">
             Nueva evaluación semanal
           </button>
-          <button type="button" onClick={() => guardar(true)} className="btn-secundario">
+          <button type="button" onClick={() => guardar(true)} disabled={guardando} className="btn-secundario">
             Guardar como borrador
           </button>
-          <button type="button" onClick={() => guardar(false)} className="btn-primario">
-            Guardar evaluación
+          <button type="button" onClick={() => guardar(false)} disabled={guardando} className="btn-primario">
+            {guardando ? "Guardando…" : "Guardar evaluación"}
           </button>
         </div>
       </div>

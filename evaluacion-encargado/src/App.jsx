@@ -1,24 +1,22 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import FormularioSemanal from "./components/FormularioSemanal";
 import DashboardMensual from "./components/DashboardMensual";
 import { DATOS_EJEMPLO } from "./data/datosEjemplo";
-import { guardarEvaluaciones, limpiarEvaluaciones, obtenerEvaluaciones } from "./utils/storage";
-
-function precargarDatosEjemplo() {
-  if (obtenerEvaluaciones().length > 0) return;
-  const ahora = new Date().toISOString();
-  guardarEvaluaciones(DATOS_EJEMPLO.map((ev) => ({ ...ev, creadaEn: ahora, actualizadaEn: ahora })));
-}
+import { guardarEvaluacion, limpiarEvaluaciones } from "./utils/storage";
+import { useEvaluaciones } from "./hooks/useEvaluaciones";
 
 function App() {
+  const { evaluaciones, cargando, error } = useEvaluaciones();
   const [vista, setVista] = useState("formulario");
   const [evaluacionEditar, setEvaluacionEditar] = useState(null);
   const [formularioKey, setFormularioKey] = useState(0);
-  const [actualizarClave, setActualizarClave] = useState(0);
+  const precargaIntentada = useRef(false);
 
   useEffect(() => {
-    precargarDatosEjemplo();
-  }, []);
+    if (cargando || precargaIntentada.current || evaluaciones.length > 0) return;
+    precargaIntentada.current = true;
+    DATOS_EJEMPLO.forEach((ev) => guardarEvaluacion(ev));
+  }, [cargando, evaluaciones.length]);
 
   function irANuevaEvaluacion() {
     setEvaluacionEditar(null);
@@ -32,17 +30,12 @@ function App() {
     setVista("formulario");
   }
 
-  function alGuardarEvaluacion() {
-    setActualizarClave((k) => k + 1);
-  }
-
-  function limpiarDatosDePrueba() {
+  async function limpiarDatosDePrueba() {
     const confirmado = window.confirm(
       "¿Seguro que deseas borrar todas las evaluaciones guardadas? Esta acción no se puede deshacer."
     );
     if (!confirmado) return;
-    limpiarEvaluaciones();
-    setActualizarClave((k) => k + 1);
+    await limpiarEvaluaciones();
     irANuevaEvaluacion();
   }
 
@@ -78,14 +71,22 @@ function App() {
       </header>
 
       <main className="px-4 py-6">
-        {vista === "formulario" ? (
+        {error && (
+          <div className="mx-auto mb-4 max-w-5xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+            No se pudo conectar con la base de datos: {error}
+          </div>
+        )}
+
+        {cargando ? (
+          <p className="py-10 text-center text-sm text-gray-500">Cargando evaluaciones…</p>
+        ) : vista === "formulario" ? (
           <FormularioSemanal
             key={formularioKey}
             evaluacionInicial={evaluacionEditar}
-            onGuardado={alGuardarEvaluacion}
+            evaluaciones={evaluaciones}
           />
         ) : (
-          <DashboardMensual onEditarSemana={editarSemana} actualizarClave={actualizarClave} />
+          <DashboardMensual evaluaciones={evaluaciones} onEditarSemana={editarSemana} />
         )}
       </main>
     </div>
