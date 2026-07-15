@@ -115,6 +115,25 @@ src/
 - El botón "Guardar evaluación" se deshabilita mientras se escribe en Firestore; si
   falla la conexión, se muestra el error en pantalla sin perder lo capturado.
 
+## Retroalimentación final
+
+El botón **"Retroalimentación final"** genera un reporte imprimible (botón
+"Imprimir / Guardar PDF", usa el diálogo nativo del navegador) con, para el
+mes/sucursal/encargado seleccionados:
+
+- Puntaje, % de cumplimiento y bono acumulados de todas las semanas capturadas.
+- Un párrafo introductorio generado según el nivel de cumplimiento del mes.
+- Fortalezas (áreas con 90%+ de cumplimiento) y áreas de oportunidad (áreas con
+  menos de 70%).
+- Una tabla con todos los criterios marcados **"No"** durante el mes, con su
+  semana y observación.
+- Las observaciones generales capturadas semana a semana.
+- Un campo de comentario final para el evaluador (no se guarda, es solo para
+  incluir en el PDF/impresión).
+
+Si alguna de las semanas incluidas sigue guardada como borrador, se muestra una
+advertencia para completarla antes de considerar el total como definitivo.
+
 ## Exportar a Excel
 
 Desde el dashboard mensual, el botón **"Exportar Excel"** genera un archivo `.xlsx`

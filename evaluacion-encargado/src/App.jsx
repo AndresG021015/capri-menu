@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import FormularioSemanal from "./components/FormularioSemanal";
 import DashboardMensual from "./components/DashboardMensual";
+import RetroalimentacionFinal from "./components/RetroalimentacionFinal";
 import { DATOS_EJEMPLO } from "./data/datosEjemplo";
 import { guardarEvaluacion, limpiarEvaluaciones } from "./utils/storage";
 import { useEvaluaciones } from "./hooks/useEvaluaciones";
@@ -41,7 +42,7 @@ function App() {
 
   return (
     <div className="min-h-screen bg-gray-100">
-      <header className="border-b border-gray-200 bg-white">
+      <header className="border-b border-gray-200 bg-white print:hidden">
         <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <h1 className="text-lg font-bold text-gray-900">Evaluación Encargado Capri</h1>
@@ -62,6 +63,13 @@ function App() {
               className={vista === "dashboard" ? "btn-primario" : "btn-secundario"}
             >
               Ver resumen mensual
+            </button>
+            <button
+              type="button"
+              onClick={() => setVista("retroalimentacion")}
+              className={vista === "retroalimentacion" ? "btn-primario" : "btn-secundario"}
+            >
+              Retroalimentación final
             </button>
             <button type="button" onClick={limpiarDatosDePrueba} className="btn-peligro">
               Limpiar datos de prueba
@@ -85,8 +93,10 @@ function App() {
             evaluacionInicial={evaluacionEditar}
             evaluaciones={evaluaciones}
           />
-        ) : (
+        ) : vista === "dashboard" ? (
           <DashboardMensual evaluaciones={evaluaciones} onEditarSemana={editarSemana} />
+        ) : (
+          <RetroalimentacionFinal evaluaciones={evaluaciones} />
         )}
       </main>
     </div>
